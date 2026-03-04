@@ -1,8 +1,6 @@
 #scores_routers.py
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlmodel import Session, select, col, desc
-from sqlalchemy.orm import defer
-from sqlalchemy import desc
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlmodel import Session, select, col
 from app import models, schemas
 from app.db import get_db
 from app.auth.utils import get_role_enum

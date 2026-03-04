@@ -24,7 +24,8 @@ class Gender(str, Enum):
     MALE = "male"
     FEMALE = "female"
 
-
+# Constant
+USER_ID = "user.user_id"
 
 # Tabla de Roles #
 class Role_User(SQLModel, table=True):
@@ -44,7 +45,7 @@ class Gender_User(SQLModel, table = True):
 class StudentSubjectLink(SQLModel, table=True):
     """Tabla de relación entre estudiantes y materias"""
     student_id: int = Field(
-        foreign_key="user.user_id", 
+        foreign_key=USER_ID, 
         primary_key=True
     )
     subject_id: int = Field(
@@ -118,7 +119,7 @@ class SubjectBase(SQLModel):
 #Tabla de materias #
 class Subject(SubjectBase, table=True):
     subject_id: Optional[int] = Field(default=None, primary_key=True)
-    professor_id: int = Field(..., foreign_key="user.user_id", description="id del profesor de la materia",index=True)
+    professor_id: int = Field(..., foreign_key=USER_ID, description="id del profesor de la materia",index=True)
 
     #Relaciones
     professor: Optional[User] = Relationship(back_populates="subjects_taught")
@@ -159,8 +160,8 @@ class Score(ScoreBase, table = True):
      
     score_id: Optional[int] = Field(default=None, primary_key=True)
     subject_id: int = Field(..., foreign_key="subject.subject_id", description="id de la materia",index=True)
-    professor_id: int = Field(..., foreign_key="user.user_id", description="id del profesor",index=True)
-    student_id: int = Field(..., foreign_key="user.user_id", description="id del estudiante",index=True)
+    professor_id: int = Field(..., foreign_key=USER_ID, description="id del profesor",index=True)
+    student_id: int = Field(..., foreign_key=USER_ID, description="id del estudiante",index=True)
 
     #Relaciones
     student: Optional[User] = Relationship(back_populates="scores_received", sa_relationship_kwargs={"foreign_keys": "[Score.student_id]"})

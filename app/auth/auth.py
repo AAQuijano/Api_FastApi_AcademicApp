@@ -7,7 +7,7 @@ from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from sqlmodel import Session, select
 
-from app import models, schemas
+from app import models
 from ..config import settings
 from ..db import get_db
 from .utils import get_role_enum

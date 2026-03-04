@@ -1,7 +1,6 @@
 #subjects_routers.py
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlmodel import Session, select, col
-from sqlalchemy.orm import selectinload
+from sqlmodel import Session, select
 from app import models, schemas
 from app.db import get_db
 from app.auth.auth import get_current_user, get_current_professor_user, get_current_admin_user
@@ -14,6 +13,8 @@ session_dep = Annotated[Session, Depends(get_db)]
 professor_dep = Annotated[models.User, Depends(get_current_professor_user)]
 admin_dep = Annotated[models.User, Depends(get_current_admin_user)]
 user_dep = Annotated[models.User, Depends(get_current_user)]
+
+SUBJECT_NO_FOUND = "No se encontro la materia"
 
 
 @router.post("/Crear_cursos", response_model=schemas.SubjectPublic, status_code=status.HTTP_201_CREATED)
@@ -63,7 +64,7 @@ def get_subject(subject_id: int, session: session_dep, current_user: user_dep):
         )
     subject = session.get(models.Subject, subject_id)
     if not subject:
-        raise HTTPException(status_code=404, detail="Materia no encontrada")
+        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
     return subject
 
 
@@ -71,7 +72,7 @@ def get_subject(subject_id: int, session: session_dep, current_user: user_dep):
 def update_subject(subject_id: int, subject_update: schemas.SubjectCreate, session: session_dep, current_user: professor_dep):
     db_subject = session.get(models.Subject, subject_id)
     if not db_subject:
-        raise HTTPException(status_code=404, detail="Materia no encontrada")
+        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
     if db_subject.professor_id != current_user.user_id:
         raise HTTPException(status_code=403, detail="Solo puedes modificar tus propias materias")
 
@@ -88,7 +89,7 @@ def update_subject(subject_id: int, subject_update: schemas.SubjectCreate, sessi
 def delete_subject(subject_id: int, session: session_dep, current_user: professor_dep):
     subject = session.get(models.Subject, subject_id)
     if not subject:
-        raise HTTPException(status_code=404, detail="Materia no encontrada")
+        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
     if subject.professor_id != current_user.user_id:
         raise HTTPException(status_code=403, detail="Solo puedes eliminar tus propias materias")
     session.delete(subject)
@@ -100,7 +101,7 @@ def delete_subject(subject_id: int, session: session_dep, current_user: professo
 def list_subject_students(subject_id: int, session: session_dep, current_user: user_dep):
     subject = session.get(models.Subject, subject_id)
     if not subject:
-        raise HTTPException(status_code=404, detail="Materia no encontrada")
+        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
     
     # Verificar permisos (opcional, según tu lógica)
     current_role = get_role_enum(session, current_user.role_id)
@@ -120,33 +121,6 @@ def list_subject_students(subject_id: int, session: session_dep, current_user: u
 
     print(subject_with_students)
     return [convert_user_to_public(student) for student in subject_with_students]
-    #return subject_with_students
-
-# @router.get("/{subject_id}/estudiantes", response_model=list[schemas.UserPublic])
-# def list_subject_students(subject_id: int, session: session_dep, current_user: user_dep):
-#     # Primero verificamos que la materia existe
-#     subject = session.get(models.Subject, subject_id)
-#     if not subject:
-#         raise HTTPException(status_code=404, detail="Materia no encontrada")
-    
-#     # Luego cargamos los estudiantes usando selectinload (NO selectload)
-#     statement = (
-#         select(models.Subject)
-#         .where(models.Subject.subject_id == subject_id)
-#         .options(selectinload(models.Subject.students))  # Sin paréntesis
-#     )
-    
-#     subject_with_students = session.exec(statement).first()
-    
-#     # Verificamos que no sea None antes de acceder a sus atributos
-#     if not subject_with_students:
-#         raise HTTPException(status_code=404, detail="Materia no encontrada")
-    
-#     # Ahora sí podemos acceder a students de forma segura
-#     if not subject_with_students.students:
-#         return []  # Retornar lista vacía si no hay estudiantes
-    
-#     return [convert_user_to_public(student) for student in subject_with_students.students]
 
 
 @router.post("/{subject_id}/{student_id}/Inscribir_estudiantes", status_code=status.HTTP_200_OK)
@@ -155,7 +129,7 @@ def enroll_student(subject_id: int, student_id: int, session: session_dep, curre
     student = session.get(models.User, student_id)
     
     if not subject:
-        raise HTTPException(status_code=404, detail="Materia no encontrada")
+        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
     
     if not student:
         raise HTTPException(status_code=404, detail="Estudiante no encontrado")
