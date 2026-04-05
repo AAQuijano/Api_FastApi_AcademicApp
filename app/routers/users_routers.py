@@ -111,7 +111,7 @@ async def read_user(user_id: int, session: session_dep, current_user: user_dep):
         )
     user = session.get(models.User, user_id)
     if not user:
-        raise HTTPException(status_code=404, detail=USER_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=USER_NO_FOUND)
     return convert_user_to_public(user)
 
 
@@ -124,7 +124,7 @@ async def update_my_user(
     
     user = session.get(models.User, current_user.user_id)
     if not user:
-        raise HTTPException(status_code=404, detail=USER_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=USER_NO_FOUND)
 
     update_data = user_update.model_dump(exclude_unset=True)
     update_data = {k: v for k, v in update_data.items() if v is not None}
@@ -162,7 +162,7 @@ async def update_my_user(
 async def delete_user(user_id: int, session: session_dep, current_user: admin_dep):
     user = session.get(models.User, user_id)
     if not user:
-        raise HTTPException(status_code=404, detail=USER_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=USER_NO_FOUND)
     user_data = convert_user_to_public(user)
     session.delete(user)
     session.commit()
@@ -171,13 +171,15 @@ async def delete_user(user_id: int, session: session_dep, current_user: admin_de
         "usuario_eliminado": user_data
     }
 
+skip_dep = Annotated[int, Query(0, ge=0)]
+limit_dep = Annotated[int, Query(10, le=100)]
 
 @router.get("/List_users", response_model=list[schemas.UserPublic])
 async def list_users(
     session: session_dep,
     current_user: admin_dep,
-    skip: int = Query(0, ge=0),
-    limit: int = Query(10, le=100)
+    skip: skip_dep,
+    limit: limit_dep
 ):
     users = session.exec(
         select(models.User).order_by(models.User.name_user).offset(skip).limit(limit)

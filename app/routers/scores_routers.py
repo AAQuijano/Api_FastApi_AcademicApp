@@ -25,7 +25,7 @@ def create_score(score: schemas.ScoreCreate, session: session_dep, current_user:
     # Validar que la materia existe y pertenece al profesor
     subject = session.get(models.Subject, score.subject_id)
     if not subject:
-        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SUBJECT_NO_FOUND)
     
     if subject.professor_id != current_user.user_id:
         raise HTTPException(
@@ -36,7 +36,7 @@ def create_score(score: schemas.ScoreCreate, session: session_dep, current_user:
     # Validar que el estudiante existe y está inscrito
     student = session.get(models.User, score.student_id)
     if not student or (get_role_enum(session, student.role_id) != models.Role.STUDENT):
-        raise HTTPException(status_code=404, detail="Estudiante no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Estudiante no encontrado")
     
     # Verificar si el estudiante está inscrito en la materia
     existing_enrollment = session.exec(
@@ -53,7 +53,7 @@ def create_score(score: schemas.ScoreCreate, session: session_dep, current_user:
         )
     
     if current_user.user_id is None:
-        raise HTTPException(status_code=400, detail="Usuario no válido")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario no válido")
 
     # Crear la calificación
     db_score = models.Score(
@@ -93,7 +93,10 @@ def scores_by_estudiante(
     # Validar que el estudiante existe
     student = session.get(models.User, student_id)
     if not student or get_role_enum(session, student.role_id) != models.Role.STUDENT:
-        raise HTTPException(status_code=404, detail="Estudiante no encontrado")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail="Estudiante no encontrado"
+        )
 
 
     subjects_of_student = session.exec(
@@ -102,7 +105,10 @@ def scores_by_estudiante(
     ).all()
 
     if not subjects_of_student:
-        raise HTTPException(status_code=404, detail="Estudiante no esta inscrito en ninguna materia")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail="Estudiante no esta inscrito en ninguna materia"
+        )
 
 
     valid_subjects = session.exec(
@@ -112,7 +118,10 @@ def scores_by_estudiante(
     ).all()
 
     if not valid_subjects:
-        raise HTTPException(status_code=404, detail="No es parte de sus estudiantes")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail="No es parte de sus estudiantes"
+        )
 
     
     scores = session.exec(
@@ -138,7 +147,10 @@ def score_by_subjects(subject_id: int,session: session_dep, current_user: user_d
     subject = session.get(models.Subject, subject_id)
     
     if not subject:
-        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail=SUBJECT_NO_FOUND
+        )
     
     en_clase = session.exec(
         select(models.StudentSubjectLink)
@@ -158,6 +170,7 @@ def score_by_subjects(subject_id: int,session: session_dep, current_user: user_d
     # # Use the helper function to get columns for both tables
     # query = select(*get_columns(Product, product_columns), *get_columns(Line, line_columns)).join(Line)
 
+
     scores = session.exec(
     select(models.Score)
     .where(
@@ -176,16 +189,16 @@ def get_score(score_id: int, session: session_dep, current_user: user_dep):
     """Obtener una calificación específica"""
     score = session.get(models.Score, score_id)
     if not score:
-        raise HTTPException(status_code=404, detail=SCORE_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SCORE_NO_FOUND)
 
     current_role = get_role_enum(session, current_user.role_id)
 
     # Validar permiso
     if (current_role == models.Role.PROFESSOR and score.professor_id != current_user.user_id):
-        raise HTTPException(status_code=403, detail="Solo puedes ver tu calificaciones")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes ver tu calificaciones")
     
     if (current_role == models.Role.STUDENT and score.student_id != current_user.user_id):
-        raise HTTPException(status_code=403, detail="Solo puedes ver tu calificaciones")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes ver tu calificaciones")
 
     return score
 
@@ -200,7 +213,7 @@ def update_score(
     """Actualizar una calificación (solo profesores pueden hacerlo)"""
     score = session.get(models.Score, score_id)
     if not score:
-        raise HTTPException(status_code=404, detail=SCORE_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SCORE_NO_FOUND)
     
     if score.professor_id != current_user.user_id:
         raise HTTPException(
@@ -222,7 +235,7 @@ def delete_score(score_id: int, session: session_dep, current_user: professor_de
     """Eliminar una calificación (solo el profesor que la creó)"""
     score = session.get(models.Score, score_id)
     if not score:
-        raise HTTPException(status_code=404, detail=SCORE_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SCORE_NO_FOUND)
     
     if score.professor_id != current_user.user_id:
         raise HTTPException(
@@ -249,7 +262,7 @@ def scores_by_subject_p(
     # Validar que la materia existe
     subject = session.get(models.Subject, subject_id)
     if not subject:
-        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SUBJECT_NO_FOUND)
 
     
     # Validar permisos

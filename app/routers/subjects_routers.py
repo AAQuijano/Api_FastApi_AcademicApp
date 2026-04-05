@@ -21,7 +21,7 @@ SUBJECT_NO_FOUND = "No se encontro la materia"
 def create_subject(subject: schemas.SubjectCreate, session: session_dep, current_user: professor_dep):
 
     if current_user.user_id is None:
-        raise HTTPException(status_code=400, detail="Usuario no válido")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario no válido")
     
     db_subject = models.Subject(
         **subject.model_dump(),
@@ -64,7 +64,7 @@ def get_subject(subject_id: int, session: session_dep, current_user: user_dep):
         )
     subject = session.get(models.Subject, subject_id)
     if not subject:
-        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SUBJECT_NO_FOUND)
     return subject
 
 
@@ -72,9 +72,9 @@ def get_subject(subject_id: int, session: session_dep, current_user: user_dep):
 def update_subject(subject_id: int, subject_update: schemas.SubjectCreate, session: session_dep, current_user: professor_dep):
     db_subject = session.get(models.Subject, subject_id)
     if not db_subject:
-        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SUBJECT_NO_FOUND)
     if db_subject.professor_id != current_user.user_id:
-        raise HTTPException(status_code=403, detail="Solo puedes modificar tus propias materias")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes modificar tus propias materias")
 
     update_data = subject_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
@@ -89,9 +89,9 @@ def update_subject(subject_id: int, subject_update: schemas.SubjectCreate, sessi
 def delete_subject(subject_id: int, session: session_dep, current_user: professor_dep):
     subject = session.get(models.Subject, subject_id)
     if not subject:
-        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SUBJECT_NO_FOUND)
     if subject.professor_id != current_user.user_id:
-        raise HTTPException(status_code=403, detail="Solo puedes eliminar tus propias materias")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes eliminar tus propias materias")
     session.delete(subject)
     session.commit()
     return None
@@ -101,7 +101,7 @@ def delete_subject(subject_id: int, session: session_dep, current_user: professo
 def list_subject_students(subject_id: int, session: session_dep, current_user: user_dep):
     subject = session.get(models.Subject, subject_id)
     if not subject:
-        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SUBJECT_NO_FOUND)
     
     # Verificar permisos (opcional, según tu lógica)
     current_role = get_role_enum(session, current_user.role_id)
@@ -129,14 +129,14 @@ def enroll_student(subject_id: int, student_id: int, session: session_dep, curre
     student = session.get(models.User, student_id)
     
     if not subject:
-        raise HTTPException(status_code=404, detail=SUBJECT_NO_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SUBJECT_NO_FOUND)
     
     if not student:
-        raise HTTPException(status_code=404, detail="Estudiante no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Estudiante no encontrado")
 
     
     if subject.professor_id != current_user.user_id:
-        raise HTTPException(status_code=403, detail="Solo puedes inscribir estudiantes en tus propias materias")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes inscribir estudiantes en tus propias materias")
     
     # Verificar si ya está inscrito
     existing_link = session.exec(
@@ -147,7 +147,7 @@ def enroll_student(subject_id: int, student_id: int, session: session_dep, curre
     ).first()
     
     if existing_link:
-        raise HTTPException(status_code=409, detail="El estudiante ya está inscrito en esta materia")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="El estudiante ya está inscrito en esta materia")
     
     # Crear la relación
     new_link = models.StudentSubjectLink(
@@ -168,13 +168,13 @@ def unenroll_student(subject_id: int, student_id: int, session: session_dep, cur
     subject = session.get(models.Subject, subject_id)
     student = session.get(models.User, student_id)
     if not subject:
-        raise HTTPException(status_code=404, detail="Materia no encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Materia no encontrada")
     
     if subject.professor_id != current_user.user_id:
-        raise HTTPException(status_code=403, detail="Solo puedes desinscribir estudiantes de tus propias materias")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes desinscribir estudiantes de tus propias materias")
     
     if not student:
-        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
     
     # Buscar y eliminar la relación
     link = session.exec(
@@ -185,7 +185,7 @@ def unenroll_student(subject_id: int, student_id: int, session: session_dep, cur
     ).first()
     
     if not link:
-        raise HTTPException(status_code=404, detail="Estudiante no inscrito en esta materia")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Estudiante no inscrito en esta materia")
     
     
     student_data = convert_user_to_public(student)
