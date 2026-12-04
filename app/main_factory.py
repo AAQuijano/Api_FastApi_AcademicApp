@@ -46,10 +46,15 @@ def create_app(engine_override=None):
     # Middleware de logging de peticiones
     @app.middleware("http")
     async def log_requests(request, call_next):
-        print(f"➡️ {request.method} {request.url.path}")
+        client = f"{request.client.host}:{request.client.port}" if request.client else "?"
+        print(f"➡️ {request.method} {request.url.path} [{client}] UA={request.headers.get('user-agent')}")
         response = await call_next(request)
-        print(f"⬅️ {response.status_code} {request.url.path}")
+        print(f"⬅️ {response.status_code} {request.url.path} [{client}]")
         return response
+        # print(f"➡️ {request.method} {request.url.path}")
+        # response = await call_next(request)
+        # print(f"⬅️ {response.status_code} {request.url.path}")
+        # return response
 
 
     # Configurar engine override para testing si es necesario

@@ -171,15 +171,16 @@ async def delete_user(user_id: int, session: session_dep, current_user: admin_de
         "usuario_eliminado": user_data
     }
 
-skip_dep = Annotated[int, Query(0, ge=0)]
-limit_dep = Annotated[int, Query(10, le=100)]
+
+skip_dep = Annotated[int, Query(ge=0)]
+limit_dep = Annotated[int, Query(le=100)]
 
 @router.get("/List_users", response_model=list[schemas.UserPublic])
 async def list_users(
     session: session_dep,
     current_user: admin_dep,
-    skip: skip_dep,
-    limit: limit_dep
+    skip: skip_dep=0,
+    limit: limit_dep=10
 ):
     users = session.exec(
         select(models.User).order_by(models.User.name_user).offset(skip).limit(limit)

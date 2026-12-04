@@ -41,8 +41,17 @@ tests/
 #Agents.md
 AGENTS.md
 .github/
+.agents/
 
 #archivos
 run_tests.sh
 migrate.py
 docker-compose-original.yml
+
+# Archivos de Coverage
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+skills-lock.json

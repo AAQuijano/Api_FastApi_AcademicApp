@@ -1,6 +1,6 @@
 #models.py
 from datetime import date
-from sqlmodel import Field, SQLModel, Relationship, UniqueConstraint
+from sqlmodel import Field, SQLModel, Relationship, UniqueConstraint, CheckConstraint
 from typing import Optional, List
 from passlib.context import CryptContext
 from enum import Enum
@@ -30,13 +30,13 @@ USER_ID = "user.user_id"
 # Tabla de Roles #
 class Role_User(SQLModel, table=True):
     role_id: Optional[int] = Field(default=None, primary_key=True)
-    role: Role = Field(..., index=True, description="Rol del usuario en el sistema")
+    role: Role = Field(..., index=True, description="Rol del usuario en el sistema", unique=True)
     users: List["User"] = Relationship(back_populates="role_ref")
 
 # Tabla de Géneros #
 class Gender_User(SQLModel, table = True):
     gender_id: Optional[int] = Field(default=None, primary_key=True)
-    gender: Gender = Field(..., index=True, description="Genero de usuario en el sistema")
+    gender: Gender = Field(..., index=True, description="Genero de usuario en el sistema", unique=True)
     users: List["User"] = Relationship(back_populates="gender_ref")
 
 
@@ -157,6 +157,7 @@ class ScoreBase(SQLModel):
 # Tabla de calificaciones #
 class Score(ScoreBase, table = True):
     __table_args__ = (UniqueConstraint("student_id", "subject_id", "score_type", name="uq_score_unique"),)
+    #CheckConstraint("valor >= 0 AND valor <= 100", name="check_score_valor_range"),
      
     score_id: Optional[int] = Field(default=None, primary_key=True)
     subject_id: int = Field(..., foreign_key="subject.subject_id", description="id de la materia",index=True)
