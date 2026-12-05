@@ -83,6 +83,24 @@ def my_scores_student(session: session_dep, current_user: user_dep):
 
     return scores
 
+@router.get("/Ver_notas_de_mis_estudiantes/Profesor", status_code=status.HTTP_200_OK)
+def my_scores_professor(session: session_dep, current_user: professor_dep):
+    "Ver todas mis notas creadas (Profesor)"
+    statement = (select(models.Subject.name_subject, models.User.name_user, models.Score.valor)
+                .select_from(models.Score)
+                .join(models.Subject, col(models.Score.subject_id) == col(models.Subject.subject_id))
+                .join(models.User, col(models.Score.student_id) == col(models.User.user_id))
+                .where(col(models.Score.professor_id) == current_user.user_id)
+                )
+    scores = session.exec(statement).all()
+    return [
+    {
+        "materia": materia,
+        "estudiante": estudiante,
+        "calificacion": calificacion
+    }
+    for materia, estudiante, calificacion in scores]
+    
 @router.get("/Ver_notas_por_estudiante/Profesor/{student_id}", response_model=List[schemas.ScorePublic])
 def scores_by_estudiante(
     student_id: int,
@@ -184,23 +202,23 @@ def score_by_subjects(subject_id: int,session: session_dep, current_user: user_d
 
 
 
-@router.get("/Ver_nota_especifica/{score_id}", response_model=schemas.ScorePublic)
-def get_score(score_id: int, session: session_dep, current_user: user_dep):
-    """Obtener una calificación específica"""
-    score = session.get(models.Score, score_id)
-    if not score:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SCORE_NO_FOUND)
+# @router.get("/Ver_nota_especifica/{score_id}", response_model=schemas.ScorePublic)
+# def get_score(score_id: int, session: session_dep, current_user: user_dep):
+#     """Obtener una calificación específica"""
+#     score = session.get(models.Score, score_id)
+#     if not score:
+#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SCORE_NO_FOUND)
 
-    current_role = get_role_enum(session, current_user.role_id)
+#     current_role = get_role_enum(session, current_user.role_id)
 
-    # Validar permiso
-    if (current_role == models.Role.PROFESSOR and score.professor_id != current_user.user_id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes ver tu calificaciones")
+#     # Validar permiso
+#     if (current_role == models.Role.PROFESSOR and score.professor_id != current_user.user_id):
+#         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes ver tu calificaciones")
     
-    if (current_role == models.Role.STUDENT and score.student_id != current_user.user_id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes ver tu calificaciones")
+#     if (current_role == models.Role.STUDENT and score.student_id != current_user.user_id):
+#         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes ver tu calificaciones")
 
-    return score
+#     return score
 
 
 @router.patch("/Actualizar_nota/{score_id}", response_model=schemas.ScorePublic)

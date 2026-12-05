@@ -1,6 +1,6 @@
 #subjects_routers.py
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlmodel import Session, select
+from sqlmodel import Session, select, col
 from app import models, schemas
 from app.db import get_db
 from app.auth.auth import get_current_user, get_current_professor_user, get_current_admin_user
@@ -97,30 +97,26 @@ def delete_subject(subject_id: int, session: session_dep, current_user: professo
     return None
 
 
-@router.get("/{subject_id}/Estudiantes_de_curso", response_model=list[schemas.UserPublic])
-def list_subject_students(subject_id: int, session: session_dep, current_user: user_dep):
-    subject = session.get(models.Subject, subject_id)
-    if not subject:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SUBJECT_NO_FOUND)
+@router.get("/Estudiantes_de_cursos", status_code=status.HTTP_200_OK)
+def list_subject_students(session: session_dep, current_user: professor_dep):
     
-    # Verificar permisos (opcional, según tu lógica)
-    current_role = get_role_enum(session, current_user.role_id)
-    if current_role == models.Role.PROFESSOR and subject.professor_id != current_user.user_id:
+    subject_count = session.exec(select(models.Subject).where(models.Subject.professor_id == current_user.user_id).limit(1)).first()
+    if not subject_count:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Solo puedes ver estudiantes de tus propias materias"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No tienes materias asignadas"
         )
     
     # Cargar estudiantes con sus relaciones para la conversión
     subject_with_students = session.exec(
-        select(models.User)
-        .join(models.StudentSubjectLink)
-        .where(models.StudentSubjectLink.subject_id == subject_id)
-        .where(models.StudentSubjectLink.student_id == models.User.user_id)
+        select(models.Subject.name_subject, models.User.name_user)
+        .select_from(models.Subject)
+        .join(models.StudentSubjectLink, col(models.Subject.subject_id) == col(models.StudentSubjectLink.subject_id))
+        .join(models.User, col(models.StudentSubjectLink.student_id) == col(models.User.user_id))
+        .where(models.Subject.professor_id == current_user.user_id)
     ).all()
 
-    print(subject_with_students)
-    return [convert_user_to_public(student) for student in subject_with_students]
+    return [{"materia": materia, "estudiante": estudiante} for materia, estudiante in subject_with_students]
 
 
 @router.post("/{subject_id}/{student_id}/Inscribir_estudiantes", status_code=status.HTTP_200_OK)
