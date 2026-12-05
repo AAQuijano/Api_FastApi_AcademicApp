@@ -17,6 +17,20 @@ Este proyecto es una API desarrollada con [FastAPI](https://fastapi.tiangolo.com
 
 ---
 
+## 🛠️ Tecnologías Utilizadas
+
+| Categoría        | Tecnología                                   |
+|------------------|----------------------------------------------|
+| Framework        | [FastAPI](https://fastapi.tiangolo.com/)     |
+| ORM / Modelos    | SQLModel + SQLAlchemy                        |
+| Validación       | Pydantic v2                                  |
+| Autenticación    | python-jose (JWT), passlib + bcrypt          |
+| Base de datos    | MySQL (driver PyMySQL)                       |
+| Servidor         | Uvicorn                                      |
+| Entorno          | Docker y docker-compose                      |
+
+---
+
 ## ⚙️ Requisitos
 
 - Python 3.10+
@@ -29,23 +43,28 @@ Este proyecto es una API desarrollada con [FastAPI](https://fastapi.tiangolo.com
 ## 📁 Estructura del Proyecto
 
 ```
-app/
-├── main.py                 # Punto de entrada
-├── main_factory.py         # Fabricación de la app FastAPI
-├── config.py               # Configuración y variables de entorno
-├── db.py                   # Conexión a la base de datos
-├── models.py               # Modelos SQLModel
-├── schemas.py              # Esquemas Pydantic
-├── auth/
-│   ├── auth.py             # Autenticación JWT
-│   ├── permissions.py      # Permisos por rol
-│   └── utils.py            # Utilidades de autenticación
-├── routers/
-│   ├── users_routers.py    # Endpoints de usuarios
-│   ├── subjects_routers.py # Endpoints de materias
-│   └── scores_routers.py   # Endpoints de calificaciones
-└── scripts/
-    └── init_db.py          # Inicialización de la base de datos
+Api - FastApi_Mysql/
+├── app/
+│   ├── main.py             # Punto de entrada
+│   ├── main_factory.py     # Fabricación de la app FastAPI
+│   ├── config.py           # Configuración y variables de entorno
+│   ├── db.py               # Conexión a la base de datos
+│   ├── models.py           # Modelos SQLModel
+│   ├── schemas.py          # Esquemas Pydantic
+│   ├── auth/
+│   │   ├── auth.py         # Autenticación JWT
+│   │   ├── permissions.py  # Permisos por rol
+│   │   └── utils.py        # Utilidades de autenticación
+│   ├── routers/
+│   │   ├── users_routers.py    # Endpoints de usuarios
+│   │   ├── subjects_routers.py # Endpoints de materias
+│   │   └── scores_routers.py   # Endpoints de calificaciones
+│   └── scripts/
+│       └── init_db.py      # Inicialización de la base de datos
+├── run.py                  # Lanzador alternativo del servidor
+├── requirements.txt        # Dependencias del proyecto
+├── docker-compose.yml      # Entorno local con MySQL
+└── .env                    # Variables de entorno (no subir a git)
 ```
 
 ---
@@ -78,6 +97,9 @@ pip install -r requirements.txt
 
 # Iniciar MySQL con Docker (opcional)
 docker-compose up -d db
+
+# Inicializar la base de datos (crea tablas y catálogos de roles/géneros)
+python app/scripts/init_db.py
 ```
 
 ---
@@ -88,6 +110,12 @@ docker-compose up -d db
 # Desarrollo (con auto-reload)
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
+# Alternativa usando la factory (la misma que usan los tests)
+uvicorn app.main_factory:create_app --reload --host 0.0.0.0 --port 8000
+
+# Alternativa simple
+python run.py
+
 # Producción
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
 ```
@@ -96,6 +124,19 @@ Accede a:
 - http://localhost:8000/docs - Documentación Swagger UI
 - http://localhost:8000/redoc - Documentación ReDoc
 - http://localhost:8000/health - Endpoint de salud
+
+---
+
+## 🔑 Uso Rápido (Flujo de Ejemplo)
+
+1. **Crea un usuario administrador** en Swagger UI (`POST /usuarios/Create_user`) con `role: "admin"` (la creación está abierta a usuarios anónimos).
+2. **Inicia sesión** en `POST /token` con el formulario OAuth2 (`username` y `password`). Copia el `access_token` devuelto.
+3. **Autoriza Swagger**: pulsa el botón **Authorize** (arriba a la derecha) y pega el token.
+4. **Crea un profesor** (`role: "professor"`, requiere `specialization`) y un estudiante (`role: "student"`, requiere `career`).
+5. **Como profesor**: inicia sesión con su token y crea una materia (`POST /materias/Crear_cursos`).
+6. **Inscribe al estudiante** en la materia (`POST /materias/{subject_id}/{student_id}/Inscribir_estudiantes`).
+7. **Crea una calificación** para el estudiante (`POST /calificaciones/Crear_nota`).
+8. **Como estudiante**: inicia sesión y consulta sus notas (`GET /calificaciones/Ver_mis_notas/Estudiantes`).
 
 ---
 
@@ -117,29 +158,38 @@ Accede a:
 | GET    | /List_users             | Listar usuarios   | Sí   | Admin         |
 
 ### Materias (/materias)
-| Método | Endpoint                                            | Descripción   | Auth | Rol      |
-|--------|-----------------------------------------------------|---------------|------|----------|
-| POST   | /Crear_cursos                                       | Crear materia | Sí   | Profesor |
-| GET    | /Lista_de_cursos                                    | Listar todas  | Sí   | Admin    |
-| GET    | /Mis_cursos                                         | Mis materias  | Sí   | Profesor |
-| GET    | /{subject_id}/ver_curso                             | Ver materia   | Sí   | Admin    |
-| PATCH  | /{subject_id}/Actualizar_curso                      | Actualizar    | Sí   | Profesor |
-| DELETE | /{subject_id}/Borrar_curso                          | Eliminar      | Sí   | Profesor |
-| GET    | /{subject_id}/Estudiantes_de_curso                  | Estudiantes   | Sí   | Profesor |
-| POST   | /{subject_id}/{student_id}/Inscribir_estudiantes    | Inscribir     | Sí   | Profesor |
-| DELETE | /{subject_id}/{student_id}/Desinscribir_estudiantes | Desinscribir  | Sí   | Profesor |
+| Método | Endpoint                                            | Descripción                    | Auth | Rol      |
+|--------|-----------------------------------------------------|--------------------------------|------|----------|
+| POST   | /Crear_cursos                                       | Crear materia                  | Sí   | Profesor |
+| GET    | /Lista_de_cursos                                    | Listar todas                   | Sí   | Admin    |
+| GET    | /Mis_cursos                                         | Mis materias                   | Sí   | Profesor |
+| GET    | /{subject_id}/ver_curso                             | Ver materia                    | Sí   | Admin    |
+| PATCH  | /{subject_id}/Actualizar_curso                      | Actualizar                     | Sí   | Profesor |
+| DELETE | /{subject_id}/Borrar_curso                          | Eliminar                       | Sí   | Profesor |
+| GET    | /Estudiantes_de_cursos                              | Estudiantes de mis materias    | Sí   | Profesor |
+| POST   | /{subject_id}/{student_id}/Inscribir_estudiantes    | Inscribir                      | Sí   | Profesor |
+| DELETE | /{subject_id}/{student_id}/Desinscribir_estudiantes | Desinscribir                   | Sí   | Profesor |
 
 ### Calificaciones (/calificaciones)
-| Método | Endpoint                                        | Descripción                    | Auth | Rol                       |
-|--------|-------------------------------------------------|--------------------------------|------|---------------------------|
-| POST   | /Crear_nota                                     | Crear calificación             | Sí   | Profesor                  |
-| GET    | /Ver_mis_notas/Estudiantes                      | Mis notas (estudiante)         | Sí   | Estudiante                | 
-| GET    | /Ver_notas_por_estudiante/Profesor/{student_id} | Notas por estudiante           | Sí   | Profesor                  |
-| GET    | /ver_notas_por_materia/Estudiante/{subject_id}  | Notas por materia (estudiante) | Sí   | Estudiante                |
-| GET    | /Ver_nota_especifica/{score_id}                 | Ver nota específica            | Sí   | Admin/Profesor/Estudiante |
-| PATCH  | /Actualizar_nota/{score_id}                     | Actualizar nota                | Sí   | Profesor                  |
-| DELETE | /Borrar_nota/{score_id}                         | Eliminar nota                  | Sí   | Profesor                  |
-| GET    | /Ver_nota_by_materia/Profesor/{subject_id}      | Notas por materia (profesor)   | Sí   | Profesor                  |
+| Método | Endpoint                                        | Descripción                    | Auth | Rol         |
+|--------|-------------------------------------------------|--------------------------------|------|-------------|
+| POST   | /Crear_nota                                     | Crear calificación             | Sí   | Profesor    |
+| GET    | /Ver_mis_notas/Estudiantes                      | Mis notas (estudiante)         | Sí   | Estudiante  |
+| GET    | /Ver_notas_de_mis_estudiantes/Profesor          | Mis notas creadas (profesor)   | Sí   | Profesor    |
+| GET    | /Ver_notas_por_estudiante/Profesor/{student_id} | Notas por estudiante           | Sí   | Profesor    |
+| GET    | /ver_notas_por_materia/Estudiante/{subject_id}  | Notas por materia (estudiante) | Sí   | Estudiante  |
+| PATCH  | /Actualizar_nota/{score_id}                     | Actualizar nota                | Sí   | Profesor    |
+| DELETE | /Borrar_nota/{score_id}                         | Eliminar nota                  | Sí   | Profesor    |
+| GET    | /Ver_nota_by_materia/Profesor/{subject_id}      | Notas por materia (profesor)   | Sí   | Profesor    |
+
+---
+
+## 🛣️ Roadmap / Pendientes
+
+- Endpoint para que los **estudiantes comenten sus notas** (el campo `comentario` ya existe en el modelo `Score`)
+- Suite de pruebas automatizadas con pytest y cobertura
+- Migraciones de esquema de base de datos
+- Frontend o cliente de consumo de la API
 
 ---
 
@@ -151,7 +201,7 @@ Accede a:
 
 ```bash
 git clone https://github.com/AAQuijano/Api_FastApi_AcademicApp.git
-cd Api_FastApi_Mysql
+cd Api_FastApi_AcademicApp
 ```
 
 4. Configura entorno:
@@ -163,12 +213,14 @@ pip install -r requirements.txt
 nano .env  # Configura tus credenciales reales
 ```
 
-5. Lanza el servidor:
+5. Inicializa la base de datos y lanza el servidor:
 
 ```bash
-# Puedes lanzar el server desde el comando uvicorn o crear un archivo .py que lance el server
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 
-python run.py 
+python app/scripts/init_db.py
+
+# Puedes lanzar el server desde el comando uvicorn o con run.py
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+python run.py
 ```
 
 ---
@@ -178,4 +230,4 @@ python run.py
 - Nunca subas el archivo `.env` a GitHub.
 - Usa HTTPS con Nginx o CloudFront en producción.
 - Considera usar AWS Secrets Manager o SSM Parameter Store para almacenar claves.
-- Configura CORS apropiadamente para producción (no usar `["*"]`).
+- Configura CORS apropiadamente para producción (no usar `["*"]`, que solo aplica en desarrollo local).
